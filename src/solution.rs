@@ -36,23 +36,23 @@ impl Policy for Solution {
 
 // the engine was missing some stuff so i put it all here, way easier to find :)
 impl Solution {
-    // job got sent to a worker so it takes a worker. budget is NOT counted here on purpose!!
-    // the job is just sitting in the channel so why would it use budget. see on_start
-    pub(crate) fn on_dispatch(c: &mut Counters, _t: &Task) {
+    // A dispatched job reserves a worker slot and its cost until it finishes,
+    // including the time it waits in the channel.
+    pub(crate) fn on_dispatch(c: &mut Counters, t: &Task) {
         c.workers_reserved += 1;
         c.dispatched += 1;
+        c.cpu_reserved += t.cpu_cost;
         if c.workers_reserved > c.peak_workers {
             c.peak_workers = c.workers_reserved;
         }
-    }
-
-    // ok NOW the job is actually running so NOW it uses budget. zero wasted budget
-    pub(crate) fn on_start(c: &mut Counters, t: &Task) {
-        c.started += 1;
-        c.cpu_reserved += t.cpu_cost;
         if c.cpu_reserved > c.peak_cpu {
             c.peak_cpu = c.cpu_reserved;
         }
+    }
+
+    // The resources were already reserved at dispatch.
+    pub(crate) fn on_start(c: &mut Counters, _t: &Task) {
+        c.started += 1;
     }
 
     // how many workers and how much budget are free. the min(100) is just so it cant
