@@ -9,3 +9,26 @@ So it looks like 1000 jobs get submitted over time to a dispatch policy, then th
 A job looks like it requires a worker slot and a budget that are being used from dispatch until it finishes. Every job needs to get dispatched one time and finish.
 
 I need to fix the problems that make the tests fail, as well as only one worker being used, and improve on the speed.
+
+
+## Step 2: Engagement
+
+So the way that I see it is we need to first dial in on the tests. Here are all of the tests that failed:
+test engine::tests::bad_policy ... FAILED
+test engine::tests::budget_wait ... FAILED
+test engine::tests::gap ... FAILED
+test tests::producer_follows_a_scheduled_arrival_time ... FAILED
+test tests::workers_accept_tasks_when_arrivals_are_slower_than_processing ... FAILED
+test tests::cpu_budget_limits_expensive_tasks ... FAILED
+test engine::tests::wake ... FAILED
+
+fix 1:
+
+I moved
+```
+c.cpu_reserved += t.cpu_cost;
+if c.cpu_reserved > c.peak_cpu {
+    c.peak_cpu = c.cpu_reserved;
+}
+```
+from on_start to on_dispatch. What this change does is reserve a jobs budget as soon as it is dispatched instead of started so the same budget does not get reused.
