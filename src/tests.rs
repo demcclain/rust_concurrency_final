@@ -268,6 +268,19 @@ fn burst() {
     assert!(r.counters.peak_cpu <= 100);
 }
 
+// my new test, all it does is make sure all 8 workers are working
+#[test]
+fn check_all_workers() {
+    let mut q = tasks(8, 10);
+    for t in &mut q {
+        t.duration_ms = 200;
+    }
+    let r = run_tasks(q, Duration::ZERO);
+    let last_start = r.tasks.iter().map(|t| t.start).max().unwrap();
+    let first_finish = r.tasks.iter().map(|t| t.finish).min().unwrap();
+    assert!(last_start < first_finish);
+}
+
 #[test]
 #[ignore = "runs the full client workload twice"]
 fn compare_solution_with_baseline() {
