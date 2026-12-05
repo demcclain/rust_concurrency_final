@@ -80,3 +80,25 @@ loop {
 ```
 
 This code allows the jobs to actually be shared.
+
+After all of these fixes we got the program to run in about 38 seconds, which is a mssive improvement from the start.
+
+Now I am going to add a test that checks if all workers actually run.
+
+I added in this test:
+
+```
+#[test]
+fn check_all_workers() {
+    let mut q = tasks(8, 10);
+    for t in &mut q {
+        t.duration_ms = 200;
+    }
+    let r = run_tasks(q, Duration::ZERO);
+    let last_start = r.tasks.iter().map(|t| t.start).max().unwrap();
+    let first_finish = r.tasks.iter().map(|t| t.finish).min().unwrap();
+    assert!(last_start < first_finish);
+}
+```
+
+What this test does is it submits 8 jobs at once and then makes sure they all ran at the same time.
