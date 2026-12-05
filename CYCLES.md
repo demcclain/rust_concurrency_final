@@ -60,3 +60,23 @@ e && z
 
 that made all of the tests pass.
 
+This time, I saw that multiple workers ran, but still not all of them. I counted that only Worker 1 and Worker 3 worked, which is still progress. So the next thing we need to tackle would be the workers issue.
+
+in run_worker, we have:
+```
+while let Ok(x) = rx.lock().unwrap().recv() {
+    // run the job   <- lock still held here
+}
+```
+What this code is doing is keeping the lock on the dhared channel when a worker runs so the other works cant work.
+
+I changed it to this:
+```
+loop {
+    let next = rx.lock().unwrap().recv();
+    let Ok(x) = next else { break };
+    // run the job
+}
+```
+
+This code allows the jobs to actually be shared.
