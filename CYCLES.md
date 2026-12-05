@@ -32,3 +32,8 @@ if c.cpu_reserved > c.peak_cpu {
 }
 ```
 from on_start to on_dispatch. What this change does is reserve a jobs budget as soon as it is dispatched instead of started so the same budget does not get reused.
+
+Now we only get 3 failures, which are:
+test engine::tests::gap ... FAILED
+test tests::producer_follows_a_scheduled_arrival_time ... FAILED
+test tests::workers_accept_tasks_when_arrivals_are_slower_than_processing ... FAILED
