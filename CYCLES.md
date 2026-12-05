@@ -37,3 +37,26 @@ Now we only get 3 failures, which are:
 test engine::tests::gap ... FAILED
 test tests::producer_follows_a_scheduled_arrival_time ... FAILED
 test tests::workers_accept_tasks_when_arrivals_are_slower_than_processing ... FAILED
+
+When I ran the whole thing, this time worker 2 ran every test.  So we still have one worker doing the whole thing but it is just a different one.
+
+fix 2:
+So it looks like why those tests are failing are because the jobs are ending aerly.
+
+So in should_stop, we had this:
+
+```
+let d = c.completed > 0 && c.completed == c.arrived;
+e && (z || d)
+```
+
+with that code it is causing it to say it has completed when it has not.
+
+to fix them, I just replaced that chunk with this:
+
+```
+e && z
+```
+
+that made all of the tests pass.
+
