@@ -152,3 +152,36 @@ So similar to how I did it with Mario, we addressed the same 3 problems: releasi
 What we did differently is that he changed pop to look at the mix of Cpu and Io jobs waiting and the free budget to decide which kind goes first, then pick the longest job of that kind. He reported about 9% faster than Baseline (36.963 s vs 40.638 s). I kept the original order in my final version. They also added 5 tests, while I added 1.
 
 Emilio's solution made me realize choosing jobs by bot hthe mix and and how long they may take could work better than only keeping 2 cpu jobs running.
+
+## Step 4: Reflections
+
+### What I learned
+I learned that locks can be a very detrimental thing to a program.
+
+### What was hardest
+What I found difficult to do was trying to make it run faster post bug fixes. I know Mario and Emilio were able to get it done, but I personally could not think of a way to meaningfully improve the speed other than allowing line cutting which ended up being slower every time I tried it. However I will include the code that I did in an attempt to make it  faster.
+```
+fn pop(&mut self, f: Capacity, _t: Duration) -> Option<WaitingTask> {
+    // I allowed cutting so now the first that fits goes
+    let i = self.q.iter().position(|j| f.fits(j))?;
+    self.q.remove(i)
+}
+```
+
+I thought it could increase the speed but it did nothing / make it slower.
+
+Ultimately, I just left the speed alone because I felt like we already saw a worthwhile increase and I felt like in a job setting, the fixes that I already made would already suffice because wasting more time = wasting more money in a job setting.
+
+### What surprised me
+What surpised me was that the tests did not cover everything. I knew the workers was an issue  from the start and did not address till the end, but by that point all of the tests had passed. If I did not know any better or never looked at the output I would have that I was done, but instead I fixed the workers lock issue and added in a test that makes sure all workers are running.
+
+### What I would do next
+What I would try to do next if I was still doing this problem is to try and figure out my own solution to try and make this program run faster.
+
+## Disclaimer
+
+Because my rust syntax is still rough I did consult with AI to fix anything I could do code wise, however the ideas and solutions to the bugs were my own I just needed help on implementing them since I am not a very strong rust programmer.
+
+## Overall
+
+I think overall this assignment hleped my understanding with concurrency. While I don't think it is something I will ever mess with for the forseeable future I think it is still good and an interesting topic to know because it still helps you ultimately be a better engineer.
