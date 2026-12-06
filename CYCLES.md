@@ -145,6 +145,11 @@ What we did differently was that he was trying out new ways to order jobs, and h
 
 Mario's solution made me thinking about how long a job take does technically matter, and not just the cost.
 
-### Person 2: 
+### Person 2: Emilio Lopez
+
+So similar to how I did it with Mario, we addressed the same 3 problems: releasing the worker lock before running a job, counting the budget at dispatch, and only stopping when the producer is done and no job is waiting.
+
+What we did differently is that he changed pop to look at the mix of Cpu and Io jobs waiting and the free budget to decide which kind goes first, then pick the longest job of that kind. He reported about 9% faster than Baseline (36.963 s vs 40.638 s). I kept the original order in my final version. They also added 5 tests, while I added 1.
 
 
+Emilio's solution made me realize choosinb jobs by bot hthe mix and and how long they may take could work better than only keeping 2 cpu jobs running.
