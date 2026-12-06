@@ -131,3 +131,20 @@ fn check_all_workers() {
 ```
 
 What this test does is it submits 8 jobs at once and then makes sure they all ran at the same time.
+
+## Step 3: Discourse
+
+### Person 1: Mario Vergara
+
+
+When comparing what I did with Mario, we both fixed the same three problems. We both released the worker lock, the budget bug, and only stopping when the producer is done.
+
+What was different: He kept trying new ways to order the jobs, and his final one picks the most expensive job that fits and then the longest one. He reported about 9% faster than Baseline over 4 runs. I kept the original order in my final version.
+
+What we did differently was that he was trying out new ways to order jobs, and he ended up picking the most expensive fitting job the the longest one. He ended up getting a speed increase. I did do any dedicated speed increases as by just fixing the bugs I felt like that was already a huge increase. I did try to allow line cutting in the pop function, but I actually found that it consistently decreased the speed on the program which was very confusing to me, so I left it out.
+
+Mario's solution made me thinking about how long a job take does technically matter, and not just the cost.
+
+### Person 2: 
+
+
