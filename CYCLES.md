@@ -14,6 +14,7 @@ I need to fix the problems that make the tests fail, as well as only one worker 
 ## Step 2: Engagement
 
 So the way that I see it is we need to first dial in on the tests. Here are all of the tests that failed:
+```
 test engine::tests::bad_policy ... FAILED
 test engine::tests::budget_wait ... FAILED
 test engine::tests::gap ... FAILED
@@ -21,9 +22,16 @@ test tests::producer_follows_a_scheduled_arrival_time ... FAILED
 test tests::workers_accept_tasks_when_arrivals_are_slower_than_processing ... FAILED
 test tests::cpu_budget_limits_expensive_tasks ... FAILED
 test engine::tests::wake ... FAILED
+```
 
-fix 1:
+### Subcycle 1: Budget
 
+#### Attempt
+I saw that the budget numbers were really low, so I figured something was off with how the budget was being counted.
+
+#### Consultation
+Reading the comments helped hint at the issue. The one above on_dispatch said budget was NOT counted there on purpose, and it was added in on_start instead. That meant the manager could hand out the same budget again.
+#### Implementation
 I moved
 ```
 c.cpu_reserved += t.cpu_cost;
@@ -34,13 +42,17 @@ if c.cpu_reserved > c.peak_cpu {
 from on_start to on_dispatch. What this change does is reserve a jobs budget as soon as it is dispatched instead of started so the same budget does not get reused.
 
 Now we only get 3 failures, which are:
+```
 test engine::tests::gap ... FAILED
 test tests::producer_follows_a_scheduled_arrival_time ... FAILED
 test tests::workers_accept_tasks_when_arrivals_are_slower_than_processing ... FAILED
+```
 
 When I ran the whole thing, this time worker 2 ran every test.  So we still have one worker doing the whole thing but it is just a different one.
 
-fix 2:
+### Subcycle 2: Early stop
+
+#### Attempt
 So it looks like why those tests are failing are because the jobs are ending aerly.
 
 So in should_stop, we had this:
@@ -52,6 +64,10 @@ e && (z || d)
 
 with that code it is causing it to say it has completed when it has not.
 
+#### Consultation
+The comments hinted at this one too. The one above should_stop said it would also stop when every job that came in was finished. The gap test showed this made the manager quit early.
+
+#### Implementation
 to fix them, I just replaced that chunk with this:
 
 ```
@@ -62,6 +78,9 @@ that made all of the tests pass.
 
 This time, I saw that multiple workers ran, but still not all of them. I counted that only Worker 1 and Worker 3 worked, which is still progress. So the next thing we need to tackle would be the workers issue.
 
+### Subcycle 3: Workers
+
+#### Attempt
 in run_worker, we have:
 ```
 while let Ok(x) = rx.lock().unwrap().recv() {
@@ -70,6 +89,9 @@ while let Ok(x) = rx.lock().unwrap().recv() {
 ```
 What this code is doing is keeping the lock on the dhared channel when a worker runs so the other works cant work.
 
+#### Consultation
+I noticed in my runs that only one worker, or two, were getting jobs. The comment above run_worker claimed the lock was only held for like a 'nanosecond', which helped hint at where to look. The while let actually kept the lock for the whole loop body.
+#### Implementation
 I changed it to this:
 ```
 loop {
@@ -83,8 +105,15 @@ This code allows the jobs to actually be shared.
 
 After all of these fixes we got the program to run in about 38 seconds, which is a mssive improvement from the start.
 
+### Subcycle 4: Test
+
+#### Attempt
 Now I am going to add a test that checks if all workers actually run.
 
+#### Consultation
+All the tests could pass while the workers still weren't sharing jobs, so I added a test for that purpose.
+
+#### Implementation
 I added in this test:
 
 ```
